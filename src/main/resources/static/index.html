@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GGVideo - Your Video Platform</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .view-section { display: none; }
+        .active-view { display: block; }
+
+        /* --- PLAYER LAYOUT & AMBILIGHT --- */
+        .player-section-container {
+            position: relative;
+            background-color: #000;
+            padding-top: 20px;
+            padding-bottom: 20px;
+            min-height: 85vh;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+        }
+
+        /* The Background Blurred Video */
+        #bgPlayer {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            object-fit: cover;
+            filter: blur(40px) brightness(0.7);
+            z-index: 0;
+            transform: scale(1.2);
+        }
+
+        /* Content Container */
+        .player-content-wrapper {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+        }
+        
+        /* Left Side: Video */
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            padding-top: 56.25%;
+            background-color: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.5);
+        }
+        #mainPlayer {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+        }
+
+        /* Video Info */
+        .video-info-bar {
+            color: white;
+            margin-top: 15px;
+            display: flex;
+            align-items: flex-start;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+        .uploader-avatar {
+            width: 50px; height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 15px;
+            border: 2px solid white;
+            background-color: #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        /* Right Side: Comments */
+        .comments-panel {
+            background-color: rgba(26, 26, 26, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.1);
+            max-height: 600px;
+        }
+        .comments-header {
+            padding: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-weight: bold;
+        }
+        .comments-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 15px;
+            min-height: 300px;
+        }
+        .comment-item {
+            margin-bottom: 15px;
+            display: flex;
+        }
+        .comment-avatar {
+            width: 35px; height: 35px;
+            border-radius: 50%;
+            margin-right: 10px;
+            object-fit: cover;
+            background-color: #fff;
+        }
+        .comment-body {
+            background-color: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 8px;
+            flex-grow: 1;
+        }
+        .comment-user { font-weight: bold; font-size: 0.9rem; color: #eee; }
+        .comment-text { font-size: 0.95rem; margin-top: 2px; word-break: break-word; }
+        .comment-time { font-size: 0.75rem; color: #aaa; margin-top: 5px; display: block; }
+        
+        .comment-input-area {
+            padding: 15px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            background-color: rgba(0,0,0,0.2);
+            border-radius: 0 0 12px 12px;
+        }
+
+        /* Navbar & General */
+        .navbar { background: linear-gradient(90deg, #d53369 0%, #daae51 100%); }
+        .video-card { cursor: pointer; transition: all 0.3s ease; border: none; border-radius: 12px; overflow: hidden; }
+        .video-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .card-img-top { height: 160px; background: linear-gradient(45deg, #ff357a, #fff172); display: flex; align-items: center; justify-content: center; font-size: 3rem; color: white; object-fit: cover; }
+        .user-avatar-small { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; margin-right: 5px; background-color: white;}
+        .user-avatar-large { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; margin-bottom: 10px; border: 3px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.2);}
+        .search-container { flex-grow: 1; max-width: 500px; margin: 0 20px; }
+        .search-input { border-radius: 20px 0 0 20px; border: none; }
+        .search-btn { border-radius: 0 20px 20px 0; border: none; background-color: #fff172; color: #d53369; font-weight: bold;}
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark shadow-sm sticky-top">
+    <div class="container">
+        <!-- LOGO ADDED HERE -->
+        <a class="navbar-brand fw-bold d-flex align-items-center" href="#" onclick="showView('home'); fetchVideos();">
+            <img src="pet_4.png" alt="Logo" width="35" height="35" class="d-inline-block align-text-top me-2 rounded-circle shadow-sm">
+            GGVideo
+        </a>
+        
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="d-none d-lg-flex search-container">
+            <div class="input-group">
+                <input type="text" id="searchInput" class="form-control search-input" placeholder="Search videos, users...">
+                <button class="btn search-btn" type="button" onclick="performSearch()">Search</button>
+            </div>
+        </div>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="#" onclick="showView('home'); fetchVideos();">Home</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="checkLoginAndShowUpload()">Upload</a></li>
+                <li class="nav-item" id="loginNavItem"><a class="nav-link" href="#" onclick="showView('login')">Login</a></li>
+                <li class="nav-item d-none" id="userNavItem">
+                    <a class="nav-link" href="#" onclick="showView('user')">
+                        <img id="navAvatar" src="" class="user-avatar-small d-none">
+                        User
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- HOME VIEW -->
+<div id="home-view" class="view-section active-view">
+    <!-- Player & Comments Section -->
+    <div class="container-fluid player-section-container">
+        <!-- AMBILIGHT BACKGROUND VIDEO -->
+        <video id="bgPlayer" muted loop></video>
+
+        <div class="container player-content-wrapper">
+            <div class="row">
+                <!-- Left: Video Player & Info -->
+                <div class="col-lg-8 mb-4">
+                    <div class="video-wrapper">
+                        <video id="mainPlayer" controls autoplay>
+                            <source src="" type="video/mp4">
+                        </video>
+                    </div>
+                    <!-- Video Info -->
+                    <div class="video-info-bar">
+                        <img id="currentUploaderAvatar" src="https://via.placeholder.com/50" class="uploader-avatar">
+                        <div>
+                            <h4 id="currentVideoTitle" class="mb-1">Select a video to play</h4>
+                            <p id="currentVideoDesc" class="text-white-50 small mb-1">Description will appear here</p>
+                            <small class="text-white-50">Uploaded by <span id="currentUploaderName" class="text-white fw-bold">Unknown</span></small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Comments Section -->
+                <div class="col-lg-4">
+                    <div class="comments-panel">
+                        <div class="comments-header">
+                            Comments
+                        </div>
+                        <div class="comments-list" id="commentsList">
+                            <div class="text-center text-white-50 mt-4">Loading comments...</div>
+                        </div>
+                        <div class="comment-input-area">
+                            <div class="input-group">
+                                <input type="text" id="commentInput" class="form-control" placeholder="Say something..." style="background: rgba(255,255,255,0.1); border: none; color: white;">
+                                <button class="btn btn-danger" onclick="postComment()">Send</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Video List -->
+    <div class="container mt-4">
+        <h3 class="mb-4 fw-bold text-secondary" id="videoListTitle">Recommended For You</h3>
+        <div class="row" id="videoList">
+            <div class="col-12 text-center"><div class="spinner-border text-warning"></div></div>
+        </div>
+    </div>
+</div>
+
+<!-- LOGIN/REGISTER/UPLOAD/USER VIEWS -->
+<div id="login-view" class="view-section container mt-5" style="max-width: 400px;">
+    <div class="card shadow"><div class="card-body"><h3 class="text-center">Login</h3><input id="loginUsername" class="form-control mb-3" placeholder="Username"><input type="password" id="loginPassword" class="form-control mb-3" placeholder="Password"><button onclick="performLogin()" class="btn btn-primary w-100">Login</button><div class="text-center mt-2"><a href="#" onclick="showView('register')">Register</a></div></div></div>
+</div>
+<div id="register-view" class="view-section container mt-5" style="max-width: 400px;">
+    <div class="card shadow"><div class="card-body"><h3 class="text-center">Register</h3><input id="regUsername" class="form-control mb-3" placeholder="Username"><input id="regEmail" class="form-control mb-3" placeholder="Email"><input type="password" id="regPassword" class="form-control mb-3" placeholder="Password"><button onclick="performRegister()" class="btn btn-success w-100">Register</button></div></div>
+</div>
+<div id="upload-view" class="view-section container mt-5" style="max-width: 600px;">
+    <div class="card shadow"><div class="card-body"><h3 class="text-center">Upload</h3><input id="uploadTitle" class="form-control mb-3" placeholder="Title"><textarea id="uploadDesc" class="form-control mb-3" placeholder="Description"></textarea><input type="file" id="uploadFile" class="form-control mb-3"><input type="file" id="uploadCover" class="form-control mb-3"><button onclick="performUpload()" class="btn btn-success w-100">Upload</button></div></div>
+</div>
+<div id="user-view" class="view-section container mt-5" style="max-width: 500px;">
+    <div class="card shadow text-center"><div class="card-body"><img id="userProfileAvatar" src="" class="user-avatar-large"><h3 id="userProfileName"></h3><p id="userProfileEmail"></p><hr><input type="file" id="editAvatar" class="form-control mb-2"><input id="editUsername" class="form-control mb-2" placeholder="New Username"><input type="password" id="editPassword" class="form-control mb-2" placeholder="New Password"><button onclick="updateProfile()" class="btn btn-warning w-100 mb-2">Save</button><button onclick="logout()" class="btn btn-danger w-100">Logout</button></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let currentUser = JSON.parse(localStorage.getItem('gg_user'));
+    let currentVideoId = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        updateNav();
+        fetchVideos();
+        setupPlayerSync();
+        if(currentUser) loadUserProfile();
+        
+        document.getElementById('searchInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') performSearch();
+        });
+    });
+
+    // --- CORE VIDEO LOGIC ---
+    function fetchVideos() {
+        document.getElementById('videoListTitle').innerText = 'Recommended For You';
+        fetch('/api/videos')
+            .then(res => res.json())
+            .then(videos => renderVideoList(videos));
+    }
+
+    function renderVideoList(videos) {
+        const list = document.getElementById('videoList');
+        list.innerHTML = '';
+        if (videos.length === 0) {
+            list.innerHTML = '<div class="col-12 text-center"><p>No videos found.</p></div>';
+            return;
+        }
+        playVideo(videos[0]);
+        videos.forEach(v => {
+            let coverContent = v.coverUrl ? `<img src="${v.coverUrl}" class="card-img-top" alt="${v.title}">` : `<div class="card-img-top"><span>🎬</span></div>`;
+            const card = document.createElement('div');
+            card.className = 'col-md-4 col-lg-3 mb-4';
+            card.innerHTML = `
+                <div class="card video-card h-100" onclick='playVideo(${JSON.stringify(v)})'>
+                    ${coverContent}
+                    <div class="card-body">
+                        <h5 class="card-title text-truncate">${v.title}</h5>
+                        <p class="card-text small text-muted text-truncate">${v.description}</p>
+                    </div>
+                </div>`;
+            list.appendChild(card);
+        });
+    }
+
+    function playVideo(video) {
+        currentVideoId = video.id;
+        const mp = document.getElementById('mainPlayer');
+        const bp = document.getElementById('bgPlayer');
+        mp.src = video.videoUrl;
+        bp.src = video.videoUrl;
+        mp.play();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        document.getElementById('currentVideoTitle').innerText = video.title;
+        document.getElementById('currentVideoDesc').innerText = video.description;
+        
+        fetch(`/api/users/${video.uploaderId}`)
+            .then(res => res.json())
+            .then(user => {
+                document.getElementById('currentUploaderName').innerText = user.username;
+                document.getElementById('currentUploaderAvatar').src = user.avatar || 'https://via.placeholder.com/50';
+            });
+
+        loadComments(video.id);
+    }
+
+    function setupPlayerSync() {
+        const mp = document.getElementById('mainPlayer');
+        const bp = document.getElementById('bgPlayer');
+        mp.addEventListener('play', () => bp.play());
+        mp.addEventListener('pause', () => bp.pause());
+        mp.addEventListener('seeked', () => bp.currentTime = mp.currentTime);
+        setInterval(() => {
+            if (!mp.paused && Math.abs(mp.currentTime - bp.currentTime) > 0.5) bp.currentTime = mp.currentTime;
+        }, 1000);
+    }
+
+    // --- COMMENT LOGIC ---
+    function loadComments(videoId) {
+        const list = document.getElementById('commentsList');
+        list.innerHTML = '<div class="text-center text-white-50 mt-4">Loading...</div>';
+        fetch(`/api/comments/video/${videoId}`)
+            .then(res => res.json())
+            .then(comments => {
+                list.innerHTML = '';
+                if(comments.length === 0) {
+                    list.innerHTML = '<div class="text-center text-white-50 mt-4">No comments yet.</div>';
+                    return;
+                }
+                comments.forEach(c => {
+                    const div = document.createElement('div');
+                    div.className = 'comment-item';
+                    div.innerHTML = `
+                        <img src="${c.avatar || 'https://via.placeholder.com/35'}" class="comment-avatar">
+                        <div class="comment-body">
+                            <div class="comment-user">${c.username}</div>
+                            <div class="comment-text">${c.content}</div>
+                            <small class="comment-time">${new Date(c.createTime).toLocaleString()}</small>
+                        </div>`;
+                    list.appendChild(div);
+                });
+            });
+    }
+
+    function postComment() {
+        if(!currentUser) return alert("Please login to comment!");
+        const content = document.getElementById('commentInput').value;
+        if(!content.trim()) return;
+        fetch('/api/comments/add', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({videoId: currentVideoId, userId: currentUser.id, content: content})
+        }).then(res => res.json()).then(() => {
+            document.getElementById('commentInput').value = '';
+            loadComments(currentVideoId);
+        });
+    }
+
+    // --- SEARCH & NAV ---
+    function performSearch() {
+        const q = document.getElementById('searchInput').value;
+        showView('home');
+        document.getElementById('videoListTitle').innerText = q ? `Search Results for "${q}"` : 'Recommended For You';
+        fetch(`/api/videos/search?q=${encodeURIComponent(q)}`).then(res => res.json()).then(videos => renderVideoList(videos));
+    }
+    function showView(n){document.querySelectorAll('.view-section').forEach(e=>e.classList.remove('active-view'));document.getElementById(n+'-view').classList.add('active-view');}
+    function updateNav(){
+        if(currentUser){
+            document.getElementById('loginNavItem').classList.add('d-none');
+            document.getElementById('userNavItem').classList.remove('d-none');
+            if(currentUser.avatar) document.getElementById('navAvatar').src=currentUser.avatar;
+        }else{
+            document.getElementById('loginNavItem').classList.remove('d-none');
+            document.getElementById('userNavItem').classList.add('d-none');
+        }
+    }
+    function checkLoginAndShowUpload(){if(!currentUser){alert("Login first!");showView('login');}else{showView('upload');}}
+    
+    // --- AUTH & USER ---
+    function performLogin(){
+        const u=document.getElementById('loginUsername').value, p=document.getElementById('loginPassword').value;
+        fetch('/api/users/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})})
+        .then(r=>{if(r.ok)return r.json();throw new Error('Fail')})
+        .then(u=>{currentUser=u;localStorage.setItem('gg_user',JSON.stringify(u));updateNav();loadUserProfile();showView('home');})
+        .catch(e=>alert(e));
+    }
+    function logout(){currentUser=null;localStorage.removeItem('gg_user');updateNav();showView('home');}
+    function performRegister(){
+        const u=document.getElementById('regUsername').value, e=document.getElementById('regEmail').value, p=document.getElementById('regPassword').value;
+        if(!u||!p)return alert("Required!");
+        fetch('/api/users/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p,email:e})})
+        .then(r=>{if(r.ok)return r.json();throw new Error('Fail')}).then(()=>{alert('Success!');showView('login');}).catch(e=>alert(e));
+    }
+    function performUpload(){
+        const t=document.getElementById('uploadTitle').value, d=document.getElementById('uploadDesc').value, f=document.getElementById('uploadFile').files[0], c=document.getElementById('uploadCover').files[0];
+        if(!f)return alert("File required!");
+        const fd=new FormData(); fd.append('title',t); fd.append('description',d); fd.append('file',f); if(c)fd.append('cover',c); fd.append('uploaderId',currentUser.id);
+        fetch('/api/videos/upload',{method:'POST',body:fd}).then(r=>{if(r.ok)return r.json();throw new Error('Fail')}).then(()=>{alert('Success!');showView('home');fetchVideos();}).catch(e=>alert(e));
+    }
+    function loadUserProfile(){
+        if(!currentUser)return;
+        document.getElementById('userProfileName').innerText=currentUser.username;
+        document.getElementById('userProfileEmail').innerText=currentUser.email;
+        if(currentUser.avatar)document.getElementById('userProfileAvatar').src=currentUser.avatar;
+    }
+    function updateProfile(){
+        const n=document.getElementById('editUsername').value, p=document.getElementById('editPassword').value, a=document.getElementById('editAvatar').files[0];
+        const fd=new FormData(); if(n)fd.append('username',n); if(p)fd.append('password',p); if(a)fd.append('avatar',a);
+        fetch(`/api/users/${currentUser.id}/update`,{method:'POST',body:fd}).then(r=>r.json()).then(u=>{currentUser=u;localStorage.setItem('gg_user',JSON.stringify(u));updateNav();loadUserProfile();alert('Updated!');});
+    }
+</script>
+
+</body>
+</html>

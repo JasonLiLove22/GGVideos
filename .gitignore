@@ -1,0 +1,21 @@
+# Maven compiled files
+target/
+*.jar
+*.war
+
+# IDE settings
+.idea/
+*.iml
+.vscode/
+
+# Logs
+*.log
+log.txt
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Local Uploads (Don't upload your test videos to GitHub!)
+ggvideo_uploads/
+**/uploads/
