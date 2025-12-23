@@ -1,6 +1,7 @@
 # 🎬 GGVideo - 您的私人视频分享平台
 
 GGVideo 是一个从零开始构建的轻量级全栈视频分享平台。它拥有现代化的“流光溢彩（Ambilight）”播放器界面，支持用户注册登录、视频上传、以及实时的评论互动功能。
+网址：http://121.41.74.173:8080/
 
 ![GGVideo Screenshot](https://via.placeholder.com/800x400?text=GGVideo+Screenshot)
 
