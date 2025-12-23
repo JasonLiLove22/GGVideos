@@ -2,9 +2,8 @@
 
 GGVideo 是一个从零开始构建的轻量级全栈视频分享平台。它拥有现代化的“流光溢彩（Ambilight）”播放器界面，支持用户注册登录、视频上传、以及实时的评论互动功能。
 网址：http://121.41.74.173:8080/
-
-![GGVideo Screenshot](https://via.placeholder.com/800x400?text=GGVideo+Screenshot)
-
+![img_3.png](img_3.png)
+![img_2.png](img_2.png)
 ## ✨ 功能特性
 
 *   **🎥 沉浸式播放体验**: 独家定制的播放器，背景具备“流光溢彩”效果，能随视频内容实时律动。
